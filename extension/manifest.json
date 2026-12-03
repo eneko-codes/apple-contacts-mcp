@@ -1,0 +1,91 @@
+{
+  "manifest_version": "0.3",
+  "name": "apple-contacts-mcp",
+  "display_name": "Apple Contacts",
+  "version": "1.0.0",
+  "description": "Search, read and edit the macOS Contacts app through Contacts.framework",
+  "long_description": "A local MCP server written in Swift that gives Claude access to the Contacts app on this Mac.\n\nThere is no network, no account and no API key. iCloud is only the sync engine that fills the local address book; this server reads and writes that local store. The gate is macOS privacy consent: the first time a tool needs the address book, macOS asks, and the grant appears under System Settings → Privacy & Security → Contacts.\n\nEvery result is bounded. Contacts, Lists and accounts come one page at a time in name order, and one contact's record one window at a time when it is long; when a result does not hold everything, its first lines say how much there is and the exact arguments that return the rest (limit and offset, or character_offset and max_characters). A number outside its range is moved to the nearest allowed value and the result says which was used. A write shows the start of the record it wrote, and contacts_get reads the rest. The photo comes only on request, as a reduced JPEG. A call that has not finished after 180 seconds is abandoned and answered with an error that says so; for a write the change may still have been made, so read the contact again before retrying.\n\nEvery field Contacts stores is reachable, including Lists and who belongs to them. The Notes field is the one exception to how everything else works: macOS only exposes it to apps holding an entitlement Apple grants by request, which a self-contained binary cannot carry, so notes are read and written through the Contacts app instead. That needs a second permission, under System Settings → Privacy & Security → Automation, which covers reading, searching and writing notes (every search reads every note, so a search launches the Contacts app and asks for this permission the first time) and the two other things the framework cannot do from here: changing List membership on a contact that has a note (either direction), and updating any other field on one. Everything else works without it, and a search without it matches names, phone numbers and email addresses and says that notes were not searched.\n\nThe Contacts app can accept a change and quietly not save it — it does so for every contact Screen Time allows during downtime. Every write made through it is checked afterwards: a save that did not happen fails the call and is discarded by quitting the Contacts app without saving, so it cannot block later writes, and no write is attempted while the app already holds unsaved changes. Nothing is reported as written that never reached the address book, iCloud or other devices.\n\ncontacts_create can add the new contact to a List in the same call, which is the preferred way to do it — a follow-up contacts_update_lists call on a noted contact needs the Automation permission above; doing it at creation does not.\n\nPlug and play, with one hardening switch: everything else is a fixed constant, and the per-tool allow/ask/prohibit switch in Claude Desktop is the only other knob. \"Disallow photo writes\" is the deliberate exception — turn it on and no call, including contacts_create and contacts_update, may set or clear a contact's photo. Turning off contacts_create, contacts_update, contacts_update_lists and contacts_delete leaves a read-only server. contacts_delete is permanent, requires an explicit confirmation, and returns the record it removed, as much of it as one result holds, so read a contact with a long note in full before deleting it. contacts_update_lists only changes list membership — it never deletes anyone.\n\nNot affiliated with or endorsed by Apple Inc.",
+  "author": {
+    "name": "eneko-codes",
+    "url": "https://github.com/eneko-codes"
+  },
+  "homepage": "https://github.com/eneko-codes/apple-contacts-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eneko-codes/apple-contacts-mcp"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "keywords": [
+    "contacts",
+    "address book",
+    "macos",
+    "apple",
+    "people"
+  ],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/apple-contacts-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/apple-contacts-mcp",
+      "args": [
+        "--disable-photo-writes",
+        "${user_config.disable_photo_writes}"
+      ],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "contacts_status",
+      "description": "Report whether Contacts and Automation access are granted, and how to grant them. Reads no records."
+    },
+    {
+      "name": "contacts_search",
+      "description": "Find people by name, nickname, company, phone or email, one page at a time; limit and offset reach the rest. Also matches text in the note."
+    },
+    {
+      "name": "contacts_list",
+      "description": "List every contact, or everyone in one List, one page at a time. Reads the whole address book."
+    },
+    {
+      "name": "contacts_list_lists",
+      "description": "Show the Lists and the accounts they belong to, one page at a time"
+    },
+    {
+      "name": "contacts_get",
+      "description": "Read every field stored for one contact, including its Lists and note, one window at a time when the record is long. The photo only on request, reduced."
+    },
+    {
+      "name": "contacts_create",
+      "description": "Add a new contact to the address book and show the start of the record stored"
+    },
+    {
+      "name": "contacts_update",
+      "description": "Change fields on an existing contact and show the start of the record afterwards"
+    },
+    {
+      "name": "contacts_update_lists",
+      "description": "Add a contact to Lists or remove it from them. Never deletes the contact."
+    },
+    {
+      "name": "contacts_delete",
+      "description": "Permanently delete a contact. Requires explicit confirmation. Shows as much of the removed record as one result holds."
+    }
+  ],
+  "user_config": {
+    "disable_photo_writes": {
+      "type": "boolean",
+      "title": "Disallow photo writes",
+      "description": "When on, no tool may set or clear a contact's photo, even if photo_path is passed to contacts_create or contacts_update. Every other field is unaffected.",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin"
+    ]
+  }
+}
