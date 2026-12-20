@@ -333,7 +333,11 @@ public struct ContactTools: ToolHandler {
         let window = try arguments.window()
         return {
             let record = try store.contact(identifier: identifier, unified: unified)
-            return ToolReply(windowed(Format.json(Format.value(record)), arguments, window), objects: [object(record)])
+            return ToolReply(
+                windowed(
+                    Format.json(Format.value(record)), arguments, window,
+                    before: ["The note is not included. Read it with \(ToolCatalog.getPersonName)."]),
+                objects: [object(record)])
         }
     }
 

@@ -64,6 +64,7 @@ struct ContactToolsTests {
         #expect(!result.isError)
         #expect(result.json["givenName"] as? String == "Ada")
         #expect(result.json["note"] == nil)
+        #expect(result.notices.contains("The note is not included. Read it with \(ToolCatalog.getPersonName)."))
         let missing = await call(ToolCatalog.getName, ["identifier": "nope"], store: Self.store())
         #expect(missing.isError)
         #expect(missing.text.contains("No contact has identifier 'nope'"))
