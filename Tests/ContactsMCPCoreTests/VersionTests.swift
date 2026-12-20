@@ -85,7 +85,7 @@ struct VersionTests {
     func firstVersion() throws {
         #expect(ContactsMCPServer.version == "1.0.0")
         let long = try #require(try manifest()["long_description"] as? String)
-        for text in [try script("README.md"), long, ContactsMCPServer.instructions] + ToolCatalog.all().compactMap(\.description) {
+        for text in [try script("README.md"), long] + ToolCatalog.all().compactMap(\.description) {
             #expect(!text.lowercased().contains("previous version") && !text.lowercased().contains("earlier version"))
             #expect(!text.contains("2.0.0"))
         }

@@ -24,11 +24,11 @@ struct ContactToolsTests {
         }
     }
 
-    @Test("There are 26 tools with unique names")
+    @Test("There are 28 tools with unique names")
     func catalogue() {
         let names = ToolCatalog.all().map(\.name)
-        #expect(names.count == 26)
-        #expect(Set(names).count == 26)
+        #expect(names.count == 28)
+        #expect(Set(names).count == 28)
         #expect(names.allSatisfy { $0.hasPrefix("contacts_") })
     }
 
@@ -64,6 +64,7 @@ struct ContactToolsTests {
         #expect(!result.isError)
         #expect(result.json["givenName"] as? String == "Ada")
         #expect(result.json["note"] == nil)
+        #expect(result.notices.contains("The note is not included. Read it with \(ToolCatalog.getPersonName)."))
         let missing = await call(ToolCatalog.getName, ["identifier": "nope"], store: Self.store())
         #expect(missing.isError)
         #expect(missing.text.contains("No contact has identifier 'nope'"))
@@ -188,7 +189,8 @@ struct ContactToolsTests {
         #expect(!ordinary.isError, "\(ordinary.text)")
         let done = await call(
             ToolCatalog.updateName,
-            ["identifier": "c-1", "phoneNumbers": list, "expected_name": "ada fictitious", "confirm": true], store: store)
+            ["identifier": "c-1", "phoneNumbers": [["identifier": "phone-c-1", "value": "+1 555 0199"]], "expected_name": "ada fictitious", "confirm": true],
+            store: store)
         #expect(!done.isError, "\(done.text)")
         #expect(store.contacts[0].phoneNumbers.map(\.value) == ["+1 555 0199"])
     }
@@ -242,7 +244,12 @@ struct ContactToolsTests {
         let created = await call(ToolCatalog.createGroupName, ["name": "Invented"], store: store)
         let identifier = (created.json["group"] as? [String: Any])?["identifier"] as? String
         #expect(identifier != nil)
-        let renamed = await call(ToolCatalog.updateGroupName, ["identifier": .string(identifier ?? ""), "name": "Renamed"], store: store)
+        let mismatched = await call(
+            ToolCatalog.renameGroupName, ["identifier": .string(identifier ?? ""), "expected_name": "Other", "name": "Renamed"], store: store)
+        #expect(mismatched.isError && mismatched.text.contains("'Invented'"))
+        #expect(store.groupRecords.contains { $0.name == "Invented" })
+        let renamed = await call(
+            ToolCatalog.renameGroupName, ["identifier": .string(identifier ?? ""), "expected_name": "invented", "name": "Renamed"], store: store)
         #expect((renamed.json["group"] as? [String: Any])?["name"] as? String == "Renamed")
         let refused = await call(
             ToolCatalog.deleteGroupName, ["identifier": .string(identifier ?? ""), "expected_name": "Renamed"], store: store)

@@ -349,7 +349,10 @@ public final class Arguments {
         edit.birthday = try dateComponentsEdit("birthday", nonGregorian: false)
         edit.nonGregorianBirthday = try dateComponentsEdit("nonGregorianBirthday", nonGregorian: true)
         if let path = try editedString("imagePath") {
-            edit.imageData = path.isEmpty ? .cleared : .set(try imageReader(path, "imagePath"))
+            guard !path.isEmpty else {
+                throw ToolError.removalHasATool(what: "An empty imagePath", tool: ToolCatalog.deletePersonImageName)
+            }
+            edit.imageData = .set(try imageReader(path, "imagePath"))
         }
         return edit
     }
@@ -360,6 +363,9 @@ public final class Arguments {
             if property == .note {
                 guard let raw = given("note") else { continue }
                 guard let text = raw.stringValue else { throw ToolError.badArgument(name: "note", reason: "text was expected") }
+                guard !text.isEmpty else {
+                    throw ToolError.removalHasATool(what: "An empty note", tool: ToolCatalog.deletePersonNoteName)
+                }
                 changes.texts[.note] = text
             } else if let text = try editedString(property.rawValue) {
                 changes.texts[property] = text
@@ -367,7 +373,10 @@ public final class Arguments {
         }
         changes.birthDate = try wholeYearDate("birth_date")
         if let path = try editedString("image_path") {
-            changes.image = path.isEmpty ? .cleared : .set(try imageReader(path, "image_path"))
+            guard !path.isEmpty else {
+                throw ToolError.removalHasATool(what: "An empty image_path", tool: ToolCatalog.deletePersonImageName)
+            }
+            changes.image = .set(try imageReader(path, "image_path"))
         }
         return changes
     }

@@ -2,92 +2,63 @@ import Foundation
 
 extension ToolCatalog {
 
-    static let personID = string(
-        "The person's id: the contact's CNContact.identifier, as contacts_search_contacts returns it, or Contacts.app's own id for the person, as contacts_get_person returns it.")
+    static let personID = string("The person's id.")
 
-    static let personNameHelp =
-        "The person's present name, as contacts_get_person returns it in name (the full name, or the organisation's name). The call is refused and nothing is changed when the present name differs; letter case and surrounding spaces are ignored."
-
-    static let personFields = """
-        id, name (the person's full name, or the organisation's name), company (true for an organisation's card), birth_date (YYYY-MM-DD, the year 1604 \
-        standing for a birthday without a year), vcard (version 3.0), groups (id and name of each), the properties \
-        title, first_name, middle_name, last_name, suffix, maiden_name, nickname, organization, job_title, department, \
-        phonetic_first_name, phonetic_middle_name, phonetic_last_name, home_page and note, and the elements: phones, \
-        emails, urls and related_names (id, label, value), custom_dates (id, label, date as YYYY-MM-DD), addresses \
-        (id, label, street, city, state, zip, country, country_code, formatted_address), instant_messages (id, label, \
-        service_name, user_name) and social_profiles (id, service_name, user_name, user_identifier, url)
-        """
-
-    static let elementFields = """
-        a first line naming the person, the kind of element and its label, then JSON with person (id and name), kind, \
-        name (the element's name: its kind and label) and element: its id and the fields of its kind, which are label \
-        and value for a phone, email, url or related_name; label and date for a custom_date; label, street, city, \
-        state, zip, country, country_code and formatted_address for an address; label, service_name and user_name for \
-        an instant_message; service_name, user_name, user_identifier and url for a social_profile
-        """
+    static let personNameHelp = "The person's present name."
 
     static let elementKind = names(
-        PersonElementKind.allCases.map(\.rawValue),
-        "Which element of the person: phone, email, url, address, instant_message, social_profile, related_name or custom_date.")
+        PersonElementKind.allCases.map(\.rawValue), "Which element of the person.")
 
-    static let elementID = string(
-        "The element's id, as contacts_get_person returns it. It is Contacts.app's own id and differs from the CNLabeledValue.identifier that Contacts.framework gives for the same entry.")
+    static let elementID = string("The element's id.")
 
-    static let elementNameHelp =
-        "The element's present name: its kind as the dictionary spells it (phone, email, url, address, instant message, social profile, related name, custom date), then its label as contacts_get_person returns it (a social profile's service_name), or the kind alone when it has no label. Examples: 'phone mobile', 'email', 'social profile Twitter'. The call is refused and nothing is changed when the present name differs; letter case and surrounding spaces are ignored."
+    static let elementNameHelp = "The element's present name: its kind and its label, such as phone mobile."
 
     static func elementProperties() -> [String: Value] {
         [
             "element": elementKind,
-            "label": string("The label as text, such as home, work or mobile, or any text of your own, as contacts_get_person returns labels. Not on a social_profile. \"\" empties it on an update."),
+            "label": string("The label, such as home, work or mobile, or any text."),
             "value": string("Text of a phone, email, url or related_name."),
             "date": object(
                 properties: [
-                    "year": ["type": "integer", "description": "The year."], "month": ["type": "integer", "description": "The month, 1 to 12."],
-                    "day": ["type": "integer", "description": "The day of the month, from 1."],
+                    "year": ["type": "integer", "description": "The year."], "month": ["type": "integer", "description": "The month."],
+                    "day": ["type": "integer", "description": "The day of the month."],
                 ], required: ["year", "month", "day"], description: "The date of a custom_date."),
-            "street": string("Street of an address; several lines are separated by line breaks."),
+            "street": string("Street of an address."),
             "city": string("City of an address."),
             "state": string("State, province or region of an address."),
             "zip": string("Zip or postal code of an address."),
             "country": string("Country of an address."),
             "country_code": string("Two-letter ISO country code of an address."),
-            "subLocality": string("A part of Contacts.framework's CNPostalAddress that Contacts.app's address does not have: passing it is refused by name, and no address that holds one is changed."),
-            "subAdministrativeArea": string("A part of Contacts.framework's CNPostalAddress that Contacts.app's address does not have: passing it is refused by name, and no address that holds one is changed."),
+            "subLocality": string("A sub-locality or sub-administrative area, which Contacts.app's addresses do not hold."),
+            "subAdministrativeArea": string("A sub-locality or sub-administrative area, which Contacts.app's addresses do not hold."),
             "service_type": names(instantMessageServiceTypes, "The service of an instant_message."),
             "user_name": string("User name of an instant_message or social_profile."),
-            "service_name": string("Service name of a social_profile, such as Twitter."),
+            "service_name": string("Service name of a social_profile."),
             "user_identifier": string("User identifier of a social_profile."),
             "url": string("URL of a social_profile."),
         ]
     }
 
     static let propertyMeaning: [PersonProperty: String] = [
-        .title: "The person's name prefix, such as Dr (the dictionary's title; not job_title).",
+        .title: "The person's name prefix.",
         .firstName: "The person's first name.", .middleName: "The person's middle name.",
-        .lastName: "The person's last name.", .suffix: "The person's name suffix, such as Jr.",
+        .lastName: "The person's last name.", .suffix: "The person's name suffix.",
         .maidenName: "The person's maiden name.", .nickname: "The person's nickname.",
         .organization: "The organisation that employs the person, or the name of an organisation's card.",
-        .jobTitle: "The person's job title, such as Director.", .department: "The department the person works in.",
+        .jobTitle: "The person's job title.", .department: "The department the person works in.",
         .phoneticFirstName: "The phonetic spelling of the first name.",
         .phoneticMiddleName: "The phonetic spelling of the middle name.",
         .phoneticLastName: "The phonetic spelling of the last name.",
-        .homePage: "The person's home page, as a URL.",
+        .homePage: "The person's home page.",
     ]
 
     static let groupID = string(
-        "The group's id: its CNGroup.identifier, as contacts_list_groups returns it, or Contacts.app's own id for the group. A group is never found by name.")
+        "The group's id.")
 
     static let getPerson = Tool(
         name: getPersonName,
         title: "Read a person in Contacts.app",
-        description: """
-            Reads one person through Contacts.app's scripting dictionary by Apple events: the only route to the note. \(dictionaryNames) Contacts.app must be running; this server never launches it.
-
-            Returns the person as JSON in a window of \(Configuration.defaultMaxCharacters) characters, with \(personFields).
-
-            Refuses while Contacts.app holds unsaved changes.
-            """,
+        description: "Read one person from Contacts.app, with the note and every element.",
         inputSchema: object(
             properties: ["id": personID].merging(windowArguments) { _, new in new }, required: ["id"]),
         annotations: readOnly, effect: .read, on: "contact")
@@ -95,28 +66,20 @@ extension ToolCatalog {
     static let updatePerson = Tool(
         name: updatePersonName,
         title: "Change a person in Contacts.app",
-        description: """
-            Sets properties of one person through Contacts.app's scripting dictionary by Apple events, then saves with the save command and checks the unsaved property. \(dictionaryNames) Contacts.app must be running; any failure quits it without saving. Only the properties passed are set, and no element or group is touched. The previous values are overwritten and this server cannot restore them. A note replaces the whole note.
-
-            Returns a first line naming the person and the properties saved, then the person as JSON in a window of \(Configuration.defaultMaxCharacters) characters, with the fields below, vcard being null: \(personFields).
-
-            Refuses while Contacts.app holds unsaved changes, a birth_date without a year, a note or image_path without confirm=true and expected_name, and a call whose expected_name differs from the person's present name.
-            """,
+        description: "Set properties of one person in Contacts.app, the note and the picture included.",
         inputSchema: object(
             properties: [
                 "id": personID,
-                "note": string(
-                    "The note, replacing the whole of it. \"\" empties it. Requires confirm=true and expected_name."),
+                "note": string("The note, replacing the whole of it."),
                 "birth_date": object(
                     properties: [
-                        "year": ["type": "integer", "description": "The year: the dictionary's date needs one."],
-                        "month": ["type": "integer", "description": "The month, 1 to 12."],
-                        "day": ["type": "integer", "description": "The day of the month, from 1."],
-                    ], description: "The birth date property. {} removes it."),
-                "image_path": string(
-                    "The path of an image file in ~/Downloads, absolute or starting with ~/, to set as the person's image, converted to TIFF; the file is read, never changed, and a file elsewhere is refused. \"\" removes the image. Requires confirm=true and expected_name."),
-                "expected_name": string(personNameHelp + " Required with a note or image_path."),
-                "confirm": boolean("Must be true when note or image_path is given: the call is refused without it.", default: false),
+                        "year": ["type": "integer", "description": "The year."],
+                        "month": ["type": "integer", "description": "The month."],
+                        "day": ["type": "integer", "description": "The day of the month."],
+                    ], description: "The birth date. {} removes it."),
+                "image_path": string("Path of an image file in ~/Downloads to set as the person's picture."),
+                "expected_name": string(personNameHelp),
+                "confirm": boolean("True to go ahead with replacing the note or picture.", default: false),
             ].merging(
                 Dictionary(
                     uniqueKeysWithValues: PersonProperty.writable.filter { $0 != .note }.map {
@@ -127,16 +90,28 @@ extension ToolCatalog {
         unconfirmedBecause:
             "Setting a property other than the note or the image is an ordinary edit that shows at once on the card; a note, which replaces the whole note, and an image, which replaces the picture, are refused without confirm=true and expected_name.")
 
+    static let deletePersonNote = Tool(
+        name: deletePersonNoteName,
+        title: "Delete the note of a person",
+        description: "Delete the note of one person in Contacts.app permanently.",
+        inputSchema: object(
+            properties: ["id": personID, "expected_name": string(personNameHelp), "confirm": confirm],
+            required: ["id", "expected_name", "confirm"]),
+        annotations: destructive, effect: .delete, on: "contact note")
+
+    static let deletePersonImage = Tool(
+        name: deletePersonImageName,
+        title: "Delete the picture of a person",
+        description: "Delete the picture of one person in Contacts.app permanently.",
+        inputSchema: object(
+            properties: ["id": personID, "expected_name": string(personNameHelp), "confirm": confirm],
+            required: ["id", "expected_name", "confirm"]),
+        annotations: destructive, effect: .delete, on: "contact image")
+
     static let createPersonElement = Tool(
         name: createPersonElementName,
         title: "Add an element to a person",
-        description: """
-            Makes one new element (a phone, email, url, address, instant_message, social_profile, related_name or custom_date) on one person through Contacts.app's scripting dictionary by Apple events, then saves and checks the unsaved property. \(dictionaryNames) Contacts.app must be running; any failure quits it without saving. No other element is touched or rewritten. contacts_delete_person_element undoes it.
-
-            Returns \(elementFields).
-
-            Refuses while Contacts.app holds unsaved changes, an argument the kind has no property for (naming it), subLocality and subAdministrativeArea, and a kind without its required property: value for a phone, email, url and related_name, date for a custom_date, user_name for an instant_message.
-            """,
+        description: "Add one element, such as a phone or an address, to a person in Contacts.app.",
         inputSchema: object(
             properties: elementProperties().merging(["id": personID]) { _, new in new },
             required: ["id", "element"]),
@@ -145,13 +120,7 @@ extension ToolCatalog {
     static let updatePersonElement = Tool(
         name: updatePersonElementName,
         title: "Change an element of a person",
-        description: """
-            Sets properties of one element of one person, addressed by its id, through Contacts.app's scripting dictionary by Apple events, then saves and checks the unsaved property. \(dictionaryNames) Contacts.app must be running; any failure quits it without saving. Only the properties passed are set: the rest of the element and every other element stay as they are. The previous values are overwritten and this server cannot restore them.
-
-            Returns \(elementFields).
-
-            Refuses while Contacts.app holds unsaved changes, an argument the kind has no property for (naming it), and subLocality and subAdministrativeArea.
-            """,
+        description: "Change one element of a person in Contacts.app.",
         inputSchema: object(
             properties: elementProperties().merging(["id": personID, "element_id": elementID]) { _, new in new },
             required: ["id", "element", "element_id"]),
@@ -162,13 +131,7 @@ extension ToolCatalog {
     static let deletePersonElement = Tool(
         name: deletePersonElementName,
         title: "Delete an element of a person",
-        description: """
-            Permanently deletes one element of one person, addressed by its id, through Contacts.app's scripting dictionary by Apple events, then saves and checks the unsaved property. \(dictionaryNames) Contacts.app must be running; any failure quits it without saving. No other element is touched. This server cannot undo it.
-
-            Returns \(elementFields), the element as it was before it was deleted.
-
-            Refuses while Contacts.app holds unsaved changes, a call without confirm=true, and a call whose expected_name differs from the element's present name.
-            """,
+        description: "Delete one element of a person in Contacts.app permanently.",
         inputSchema: object(
             properties: [
                 "id": personID, "element": elementKind, "element_id": elementID,
@@ -179,26 +142,14 @@ extension ToolCatalog {
     static let addPersonToGroup = Tool(
         name: addPersonToGroupName,
         title: "Add a person to a group in Contacts.app",
-        description: """
-            Adds one person to one group, both addressed by id, with Contacts.app's add command through Apple events, then saves, checks the unsaved property and reads the person's groups back. \(dictionaryNames) Contacts.app must be running; any failure quits it without saving. No other group changes, whatever its name.
-
-            Returns a first line naming the person and the group, then JSON with person (id and name), group (id and name) and groups: the person's groups afterwards, each with id and name, up to \(Configuration.groupsListed).
-
-            Refuses while Contacts.app holds unsaved changes, and a group id Contacts.app does not know.
-            """,
+        description: "Add one person to a group in Contacts.app.",
         inputSchema: object(properties: ["id": personID, "group_id": groupID], required: ["id", "group_id"]),
         annotations: changing, effect: .update, on: "group membership")
 
     static let removePersonFromGroup = Tool(
         name: removePersonFromGroupName,
         title: "Remove a person from a group in Contacts.app",
-        description: """
-            Removes one person from one group, both addressed by id, with Contacts.app's remove command through Apple events, then saves, checks the unsaved property and reads the person's groups back. \(dictionaryNames) Contacts.app must be running; any failure quits it without saving. The person is kept, and no other group changes, whatever its name.
-
-            Returns a first line naming the person and the group, then JSON with person (id and name), group (id and name) and groups: the person's groups afterwards, each with id and name, up to \(Configuration.groupsListed).
-
-            Refuses while Contacts.app holds unsaved changes, a group id Contacts.app does not know and a call whose expected_name differs from the person's present name.
-            """,
+        description: "Remove one person from a group in Contacts.app, keeping the person and the group.",
         inputSchema: object(
             properties: ["id": personID, "group_id": groupID, "expected_name": string(personNameHelp)],
             required: ["id", "group_id", "expected_name"]),
