@@ -29,19 +29,35 @@ enum ListEdits {
         }
     }
 
-    static func notices(edit: ContactEdit, before: ContactRecord, after: ContactRecord) -> [String] {
+    static func dropped(edit: ContactEdit, before: ContactRecord) -> [String] {
         var result: [String] = []
-        func compare<Value>(_ name: String, _ given: [LabeledValue<Value>]?, _ old: [LabeledValue<Value>], _ new: [LabeledValue<Value>]) {
-            guard given != nil else { return }
-            let kept = Set(new.compactMap(\.identifier))
+        func compare<Value>(_ name: String, _ given: [LabeledValue<Value>]?, _ old: [LabeledValue<Value>]) {
+            guard let given else { return }
+            let kept = Set(given.compactMap(\.identifier))
             let removed = old.compactMap { entry -> String? in
                 guard let identifier = entry.identifier, !kept.contains(identifier) else { return nil }
                 return "\(entry.localizedLabel ?? entry.label ?? "no label") (\(identifier))"
             }
-            let tail = removed.isEmpty
-                ? "none removed."
-                : "removed, because the list did not name them by identifier: \(Format.few(removed, limit: Configuration.noticeItemsListed, quoted: false))."
-            result.append("\(name) was replaced as a whole: \(old.count) before, \(new.count) after; \(tail)")
+            guard !removed.isEmpty else { return }
+            result.append(
+                "\(name) without \(Format.few(removed, limit: Configuration.noticeItemsListed, quoted: false))")
+        }
+        compare("phoneNumbers", edit.phoneNumbers, before.phoneNumbers)
+        compare("emailAddresses", edit.emailAddresses, before.emailAddresses)
+        compare("urlAddresses", edit.urlAddresses, before.urlAddresses)
+        compare("contactRelations", edit.contactRelations, before.contactRelations)
+        compare("postalAddresses", edit.postalAddresses, before.postalAddresses)
+        compare("socialProfiles", edit.socialProfiles, before.socialProfiles)
+        compare("instantMessageAddresses", edit.instantMessageAddresses, before.instantMessageAddresses)
+        compare("dates", edit.dates, before.dates)
+        return result
+    }
+
+    static func notices(edit: ContactEdit, before: ContactRecord, after: ContactRecord) -> [String] {
+        var result: [String] = []
+        func compare<Value>(_ name: String, _ given: [LabeledValue<Value>]?, _ old: [LabeledValue<Value>], _ new: [LabeledValue<Value>]) {
+            guard given != nil else { return }
+            result.append("\(name) was replaced as a whole: \(old.count) before, \(new.count) after.")
         }
         compare("phoneNumbers", edit.phoneNumbers, before.phoneNumbers, after.phoneNumbers)
         compare("emailAddresses", edit.emailAddresses, before.emailAddresses, after.emailAddresses)

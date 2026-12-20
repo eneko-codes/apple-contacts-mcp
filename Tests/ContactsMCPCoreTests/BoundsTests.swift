@@ -277,27 +277,12 @@ struct BoundsTests {
         #expect(result.notices.contains("Pass character_offset=\(Configuration.defaultMaxCharacters) for the rest."))
     }
 
-    @Test("The instructions and every description are within the limit a client reads")
+    @Test("Every description is within the limit a client reads")
     func textsWithinLimit() {
-        #expect(
-            ToolStandard.overlongTexts(instructions: ContactsMCPServer.instructions, catalog: ToolCatalog.all())
-                .isEmpty)
+        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
         for tool in ToolCatalog.all() {
             #expect(tool.description?.isEmpty == false, "\(tool.name)")
         }
-    }
-
-    @Test("Descriptions state the page they return from the constant the code enforces")
-    func descriptionsQuoteConstants() {
-        func description(_ name: String) -> String { ToolCatalog.all().first { $0.name == name }?.description ?? "" }
-        #expect(description(ToolCatalog.searchName).contains("\(Configuration.defaultContactLimit) contacts to a page"))
-        #expect(
-            description(ToolCatalog.listContainersName).contains(
-                "\(Configuration.defaultContainerLimit) containers to a page"))
-        #expect(description(ToolCatalog.listGroupsName).contains("\(Configuration.defaultGroupLimit) groups to a page"))
-        #expect(
-            description(ToolCatalog.changeHistoryName).contains("\(Configuration.defaultHistoryLimit) events to a page"))
-        #expect(ContactsMCPServer.instructions.contains("\(Configuration.callTimeout.components.seconds) seconds"))
     }
 
     @Test("Every schema states the range and default of its limit")

@@ -37,6 +37,7 @@ public enum ToolError: Error, Equatable {
     case writeNotApplied(String)
     case nameMismatch(kind: String, expected: String, present: String)
     case replacementNeedsName(what: String)
+    case removalHasATool(what: String, tool: String)
     case outsideDownloads(path: String)
     case contactsEventFailed(number: Int, text: String, timedOut: Bool, mayHaveChanged: Bool)
     case readFailed(property: String, number: Int, detail: String?)
@@ -75,7 +76,8 @@ public enum ToolError: Error, Equatable {
                 No contact has identifier '\(ToolStandard.echo(identifier))'.
 
                 contacts_search_contacts finds contacts and gives each identifier. A unified \
-                contact can have a different identifier than the contact it unifies.
+                contact can have a different identifier than the contact it unifies: to change, delete or add \
+                to a group a stored contact, search with unifyResults=false and pass that identifier.
                 """
 
         case .groupNotFound(let identifier):
@@ -103,7 +105,7 @@ public enum ToolError: Error, Equatable {
             return """
                 Contacts.app's person has no such element: '\(ToolStandard.echo(identifier))'.
 
-                contacts_get_person returns every element with its id.
+                contacts_get_person returns every element with its id. It is Contacts.app's own id, not the identifier of an entry in contacts_get_contact.
                 """
 
         case .confirmationRequired(let action):
@@ -152,6 +154,13 @@ public enum ToolError: Error, Equatable {
                 Setting \(what) replaces whatever is there now (a list the whole list, the image the whole picture, the note the whole note), so expected_name and confirm=true are required with it.
 
                 Pass the present name as expected_name, together with confirm=true. Nothing was changed.
+                """
+
+        case .removalHasATool(let what, let tool):
+            return """
+                \(what) would delete data of the contact. Nothing was changed.
+
+                Only \(tool) deletes it, so that the client can switch deletion off by itself. This tool adds and changes.
                 """
 
         case .outsideDownloads(let path):

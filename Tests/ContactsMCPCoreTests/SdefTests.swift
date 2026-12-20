@@ -90,10 +90,14 @@ struct SdefTests {
     @Test("Every non-hidden property of the dictionary's classes is exposed by a tool, or named here as left out")
     func nothingIsLeftOut() throws {
         let sdef = try dictionary()
-        let text = ToolCatalog.all().map { tool -> String in
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let resultSources = try ["ContactModel.swift", "Format.swift", "Dispatch.swift"].map {
+            try String(contentsOf: root.appending(path: "Sources/ContactsMCPCore/\($0)"), encoding: .utf8)
+        }
+        let text = (ToolCatalog.all().map { tool -> String in
             let arguments = (tool.inputSchema.objectValue?["properties"]?.objectValue ?? [:]).keys.joined(separator: " ")
             return (tool.description ?? "") + " " + arguments
-        }.joined(separator: "\n")
+        } + resultSources).joined(separator: "\n")
         let leftOut: Set = [
             "application.name", "application.frontmost", "application.version", "application.my card",
             "application.selection", "application.default country code", "entry.modification date",

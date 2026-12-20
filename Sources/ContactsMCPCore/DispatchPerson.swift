@@ -106,6 +106,37 @@ extension ContactTools {
         return ToolReply(text, objects: [object(record.head)])
     }
 
+    func deletePersonProperty(_ arguments: Arguments, note: Bool) async throws -> ToolReply {
+        let id = try arguments.requiredString("id")
+        let expected = try arguments.expectedName()
+        try arguments.confirmation(for: note ? "Deleting the note of a person" : "Deleting the picture of a person")
+        try requireAvailable()
+        let before = try await person.read(id: id, includeVCard: false)
+        concerning(object(before.head))
+        try requireName(expected, is: before.head.name, kind: "person")
+        var changes = PersonChanges()
+        if note { changes.texts[.note] = "" } else { changes.image = .cleared }
+        try await person.setProperties(id: id, changes)
+        let what = note ? "note" : "picture"
+        guard let record = await readBack(id) else {
+            return ToolReply(unconfirmed(before.head, saved: "deleted \(what)", arguments), objects: [object(before.head)])
+        }
+        if note, !(record.values[.note] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw ToolError.writeNotApplied("the note reads back as not empty")
+        }
+        let done = "Deleted the \(what) of \(quoted(before.displayName)) (id \(before.id)). This server cannot undo it."
+        var fields: [String: Value] = ["person": ["id": .string(before.id), "name": .string(before.displayName)]]
+        if note { fields["removed_note"] = .string(before.values[.note] ?? "") }
+        let json = Format.json(.object(fields))
+        let text = ToolStandard.fitting(Configuration.deletedRecordCharacters) { size in
+            let kept = String(json.prefix(size))
+            return ToolStandard.withNotices(
+                [done] + arguments.notices
+                    + (kept.count < json.count ? [Notice.cutForGood(limit: kept.count, total: json.count)] : []), kept)
+        }
+        return ToolReply(text, objects: [object(before.head)])
+    }
+
     private func elementReceipt(
         _ done: String, _ record: PersonRecord, _ element: PersonElement, notices: [String]
     ) -> String {

@@ -112,6 +112,8 @@ public struct ContactTools: ToolHandler {
         case ToolCatalog.createPersonElementName: return try await createPersonElement(arguments)
         case ToolCatalog.updatePersonElementName: return try await updatePersonElement(arguments)
         case ToolCatalog.deletePersonElementName: return try await deletePersonElement(arguments)
+        case ToolCatalog.deletePersonNoteName: return try await deletePersonProperty(arguments, note: true)
+        case ToolCatalog.deletePersonImageName: return try await deletePersonProperty(arguments, note: false)
         case ToolCatalog.addPersonToGroupName: return try await changePersonMembership(arguments, adding: true)
         case ToolCatalog.removePersonFromGroupName: return try await changePersonMembership(arguments, adding: false)
         default: break
@@ -139,7 +141,7 @@ public struct ContactTools: ToolHandler {
         case ToolCatalog.updateName: return try update(arguments, names: names)
         case ToolCatalog.deleteName: return try delete(arguments)
         case ToolCatalog.createGroupName: return try createGroup(arguments)
-        case ToolCatalog.updateGroupName: return try updateGroup(arguments)
+        case ToolCatalog.renameGroupName: return try renameGroup(arguments)
         case ToolCatalog.deleteGroupName: return try deleteGroup(arguments)
         case ToolCatalog.addMemberName: return try addMember(arguments)
         case ToolCatalog.addSubgroupName: return try changeNesting(arguments, adding: true)
@@ -449,6 +451,9 @@ public struct ContactTools: ToolHandler {
                 let deleted = shown.contains { $0.type == "deleteContact" || $0.type == "deleteGroup" }
                 return ToolStandard.withNotices(
                     arguments.notices + [position].compactMap { $0 }
+                        + (request.startingToken == nil
+                            ? ["Without startingToken the history starts with a dropEverything event and an addContact event for every contact. Pass currentHistoryToken as startingToken to read only what changes afterwards."] : [])
+                        + (more ? ["Pass currentHistoryToken as startingToken only after reading every page: a token taken from an earlier page skips the events never read."] : [])
                         + (deleted ? ["A deleteContact or deleteGroup event carries only the identifier of what was deleted: Contacts keeps no name for it."] : [])
                         + Format.clipNotice(shown.flatMap { [$0.contact, $0.member].compactMap { $0 } }),
                     Format.json(["currentHistoryToken": token, "events": .array(shown.map(Format.value))]))
@@ -503,6 +508,15 @@ public struct ContactTools: ToolHandler {
             }
             if let before { concerning(object(before)) }
             if let expected, let before { try requireName(expected, is: before.displayName, kind: "contact") }
+            if let before {
+                let dropped = ListEdits.dropped(edit: edit, before: before)
+                if !dropped.isEmpty {
+                    throw ToolError.removalHasATool(
+                        what:
+                            "Leaving out entries (\(dropped.joined(separator: "; "))); name each entry to keep by its identifier. Leaving them out",
+                        tool: ToolCatalog.deletePersonElementName)
+                }
+            }
             let record = try store.updateContact(identifier: identifier, edit, transactionAuthor: author)
             let replacedNotices = before.map { ListEdits.notices(edit: edit, before: $0, after: record) } ?? []
             let done =
@@ -548,13 +562,15 @@ public struct ContactTools: ToolHandler {
         }
     }
 
-    private func updateGroup(_ arguments: Arguments) throws -> Action {
+    private func renameGroup(_ arguments: Arguments) throws -> Action {
         let identifier = try arguments.requiredString("identifier")
+        let expected = try arguments.expectedName()
         let name = try arguments.requiredString("name")
         let author = try arguments.transactionAuthor()
         return {
             let before = try existingGroup(identifier)
             concerning(object(before))
+            try requireName(expected, is: before.name, kind: "group")
             let group = try store.updateGroup(identifier: identifier, name: name, transactionAuthor: author)
             return ToolReply(
                 ToolStandard.withNotices(

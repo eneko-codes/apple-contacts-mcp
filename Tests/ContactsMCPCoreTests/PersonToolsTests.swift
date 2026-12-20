@@ -283,6 +283,41 @@ struct PersonToolsTests {
         #expect(person.people["p-1"]?.values[.note] == "new")
     }
 
+    @Test("An empty note or image_path is refused, naming the tool that deletes it, and nothing is written")
+    func emptyingHasItsOwnTool() async {
+        let person = Self.person()
+        let note = await call(ToolCatalog.updatePersonName, ["id": "p-1", "note": "", "expected_name": "Ada Fictitious", "confirm": true], person: person)
+        #expect(note.isError && note.text.contains(ToolCatalog.deletePersonNoteName))
+        let image = await call(ToolCatalog.updatePersonName, ["id": "p-1", "image_path": "", "expected_name": "Ada Fictitious", "confirm": true], person: person)
+        #expect(image.isError && image.text.contains(ToolCatalog.deletePersonImageName))
+        #expect(person.log.isEmpty)
+        #expect(person.people["p-1"]?.values[.note] == "invented note")
+    }
+
+    @Test("Deleting a note or a picture needs confirm=true and the present name, and a name that differs changes nothing")
+    func deleteNoteAndImage() async {
+        for (tool, log) in [(ToolCatalog.deletePersonNoteName, "set note"), (ToolCatalog.deletePersonImageName, "set image_path")] {
+            let person = Self.person()
+            for arguments: [String: Value] in [
+                ["id": "p-1"], ["id": "p-1", "expected_name": "Ada Fictitious"], ["id": "p-1", "confirm": true],
+                ["id": "p-1", "expected_name": "Boris Fictitious", "confirm": true],
+            ] {
+                let refused = await call(tool, arguments, person: person)
+                #expect(refused.isError, "\(tool) \(arguments)")
+            }
+            #expect(person.log.isEmpty, "\(tool)")
+            #expect(person.people["p-1"]?.values[.note] == "invented note")
+            let done = await call(tool, ["id": "p-1", "expected_name": "ada fictitious", "confirm": true], person: person)
+            #expect(!done.isError, "\(done.text)")
+            #expect(person.log == [log])
+            #expect(done.notices.contains("Ada Fictitious"))
+        }
+        let person = Self.person()
+        let done = await call(ToolCatalog.deletePersonNoteName, ["id": "p-1", "expected_name": "Ada Fictitious", "confirm": true], person: person)
+        #expect(person.people["p-1"]?.values[.note]?.isEmpty != false)
+        #expect(done.json["removed_note"] as? String == "invented note")
+    }
+
     @Test("A property other than the note needs neither confirmation nor a name, and is checked against one when given")
     func ordinaryEdit() async {
         let person = Self.person()

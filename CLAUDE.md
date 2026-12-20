@@ -8,7 +8,7 @@ Tests run against fakes: `FakeContactStore` and `FakePersonStore` for the tools,
 
 ## Two routes, two vocabularies
 
-`ContactStore` is the door to Contacts.framework (`SystemContactStore`) and `PersonStore` the door to Contacts.app (`EventPersonStore`). Framework tools use `CNContact`, `CNGroup` and `CNContainer` property names in camelCase and call an id `identifier`. The seven person tools (`contacts_get_person`, `contacts_update_person`, the three element tools and the two person-group tools) use the dictionary's names with underscores and call an id `id`. Every description says which vocabulary the tool takes, through `ToolCatalog.frameworkNames` or `ToolCatalog.dictionaryNames`, and the server instructions say it once more.
+`ContactStore` is the door to Contacts.framework (`SystemContactStore`) and `PersonStore` the door to Contacts.app (`EventPersonStore`). Framework tools use `CNContact`, `CNGroup` and `CNContainer` property names in camelCase and call an id `identifier`. The nine person tools (`contacts_get_person`, `contacts_update_person`, `contacts_delete_person_note`, `contacts_delete_person_image`, the three element tools and the two person-group tools) use the dictionary's names with underscores and call an id `id`. The argument names say which vocabulary a tool takes, and the error for an unknown argument lists the ones it takes.
 
 No framework tool falls back to Contacts.app: a contact that has a note fails with Cocoa error 134092 and the error names the person tool for each field of the call (`ContactTools.noteAlternative`, from `PersonRoute`, which `NoteAdviceTests` holds to the schema of `contacts_update_contact`). `CNContactNoteKey` needs `com.apple.developer.contacts.notes`, which needs a provisioning profile and the owner's developer account.
 
@@ -45,6 +45,6 @@ Contacts takes one predicate at a time, so `exactlyOne` refuses two.
 ## Changes
 
 - Three files carry the version and must agree: `extension/manifest.json`, `ContactsMCPServer.version` and `CFBundleShortVersionString` in `Resources/Info.plist`. `VersionTests` checks it.
-- The README's tool table and the manifest's tool list quote the first paragraph of each tool's description, and `VersionTests` checks the README.
-- Page and width bounds are constants in `Configuration`; descriptions quote them by interpolation, and `BoundsTests` holds every bound and notice.
+- The README's tool table and the manifest's tool list quote each tool's description, and `VersionTests` checks the README.
+- Page and width bounds are constants in `Configuration`; the schemas and the notices quote them, and `BoundsTests` holds every bound and notice.
 - `ContactsChangeHistory` is a small Objective-C target: `enumeratorForChangeHistoryFetchRequest:error:` is unavailable to Swift, and the target also turns the exception its enumeration may throw into an error.

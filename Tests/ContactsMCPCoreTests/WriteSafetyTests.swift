@@ -205,12 +205,12 @@ struct WriteSafetyTests {
         #expect(store.contacts[0].phoneNumbers.map(\.identifier) == ["p-1", "p-2"])
         #expect(store.contacts[0].phoneNumbers.map(\.label) == ["work", "home"])
         #expect(store.contacts[0].phoneNumbers.map(\.value) == ["+1 555 0199", "+1 555 0101"])
-        #expect(result.notices.contains("phoneNumbers was replaced as a whole: 2 before, 2 after; none removed."))
+        #expect(result.notices.contains("phoneNumbers was replaced as a whole: 2 before, 2 after."))
         #expect(store.contacts[0].emailAddresses == original.emailAddresses)
     }
 
-    @Test("The tool names the entries a list dropped, by label and identifier")
-    func toolSaysWhatWasRemoved() async {
+    @Test("A list that leaves an entry out is refused, naming the entry and the tool that deletes it, and writes nothing")
+    func toolRefusesToRemove() async {
         var original = Fixtures.contact("c-1", given: "Ada")
         original.phoneNumbers = [
             LabeledValue(identifier: "p-1", label: "work", value: "+1 555 0100"),
@@ -219,17 +219,21 @@ struct WriteSafetyTests {
         let store = FakeContactStore(contacts: [original])
         let result = await call(
             ToolCatalog.updateName, ["identifier": "c-1", "expected_name": "Ada Fictitious", "confirm": true, "phoneNumbers": [["identifier": "p-1", "value": "+1 555 0100"]]], store: store)
-        #expect(result.notices.contains("2 before, 1 after; removed, because the list did not name them by identifier: home (p-2)."))
-        #expect(store.contacts[0].phoneNumbers.map(\.identifier) == ["p-1"])
+        #expect(result.isError)
+        #expect(result.text.contains("home (p-2)") && result.text.contains(ToolCatalog.deletePersonElementName))
+        #expect(store.writes.isEmpty)
+        #expect(store.contacts[0].phoneNumbers.map(\.identifier) == ["p-1", "p-2"])
     }
 
-    @Test("A list that removed many entries names five and counts the rest")
+    @Test("A list that would remove many entries names five and counts the rest")
     func removalsAreBounded() async {
         var original = Fixtures.contact("c-1", given: "Ada")
         original.phoneNumbers = (1...8).map { LabeledValue(identifier: "p-\($0)", label: nil, value: "+1 555 010\($0)") }
         let store = FakeContactStore(contacts: [original])
         let result = await call(ToolCatalog.updateName, ["identifier": "c-1", "expected_name": "Ada Fictitious", "confirm": true, "phoneNumbers": []], store: store)
-        #expect(result.notices.contains("8 before, 0 after; removed, because the list did not name them by identifier: no label (p-1), no label (p-2), no label (p-3), no label (p-4), no label (p-5) and 3 more."))
+        #expect(result.isError)
+        #expect(result.text.contains("no label (p-1), no label (p-2), no label (p-3), no label (p-4), no label (p-5) and 3 more"))
+        #expect(store.writes.isEmpty)
     }
 
     @Test("A refused list changes nothing and writes nothing")
@@ -280,7 +284,9 @@ struct ValidationBeforeAccessTests {
         (ToolCatalog.deleteName, ["identifier": "c-1", "confirm": true]),
         (ToolCatalog.deleteName, ["identifier": "c-1", "expected_name": "Ada Fictitious", "confirm": "yes"]),
         (ToolCatalog.createGroupName, [:]),
-        (ToolCatalog.updateGroupName, ["identifier": "group-a"]),
+        (ToolCatalog.renameGroupName, ["identifier": "group-a", "name": "New"]),
+        (ToolCatalog.renameGroupName, ["identifier": "group-a", "expected_name": "Family"]),
+        (ToolCatalog.updateName, ["identifier": "c-1", "imagePath": ""]),
         (ToolCatalog.deleteGroupName, ["identifier": "group-a"]),
         (ToolCatalog.deleteGroupName, ["identifier": "group-a", "expected_name": "Family"]),
         (ToolCatalog.deleteGroupName, ["identifier": "group-a", "confirm": true]),
@@ -309,7 +315,7 @@ struct ValidationBeforeAccessTests {
         let person: Set = [
             ToolCatalog.statusName, ToolCatalog.getPersonName, ToolCatalog.updatePersonName,
             ToolCatalog.createPersonElementName, ToolCatalog.updatePersonElementName, ToolCatalog.deletePersonElementName,
-            ToolCatalog.addPersonToGroupName, ToolCatalog.removePersonFromGroupName,
+            ToolCatalog.deletePersonNoteName, ToolCatalog.deletePersonImageName, ToolCatalog.addPersonToGroupName, ToolCatalog.removePersonFromGroupName,
         ]
         let covered = Set(Self.refused.map(\.0))
         #expect(Set(ToolCatalog.all().map(\.name)).subtracting(person).subtracting(covered).isEmpty)
@@ -329,6 +335,13 @@ struct ValidationBeforeAccessTests {
         let calls: [(String, [String: Value])] = [
             (ToolCatalog.getPersonName, [:]),
             (ToolCatalog.getPersonName, ["id": "p-1", "max_characters": "x"]),
+            (ToolCatalog.updatePersonName, ["id": "p-1", "note": ""]),
+            (ToolCatalog.updatePersonName, ["id": "p-1", "image_path": ""]),
+            (ToolCatalog.deletePersonNoteName, ["id": "p-1"]),
+            (ToolCatalog.deletePersonNoteName, ["id": "p-1", "expected_name": "Ada Fictitious"]),
+            (ToolCatalog.deletePersonNoteName, ["id": "p-1", "confirm": true]),
+            (ToolCatalog.deletePersonImageName, ["id": "p-1", "expected_name": "Ada Fictitious"]),
+            (ToolCatalog.deletePersonImageName, ["id": "p-1", "expected_name": "Ada Fictitious", "confirm": false]),
             (ToolCatalog.updatePersonName, ["id": "p-1"]),
             (ToolCatalog.updatePersonName, ["id": "p-1", "note": 5]),
             (ToolCatalog.updatePersonName, ["id": "p-1", "note": "new"]),
@@ -359,7 +372,7 @@ struct ValidationBeforeAccessTests {
     @Test("Every person tool is in the table")
     func personTableIsComplete() {
         let names = Set(ToolCatalog.all().map(\.name).filter { $0.contains("person") })
-        #expect(names.count == 7)
+        #expect(names.count == 9)
     }
 }
 
@@ -488,7 +501,7 @@ struct NoteAdviceTests {
     @Test("Each field of the call gets its own tool and its own property")
     func perField() async {
         let text = await advice([
-            "givenName": "Changed", "jobTitle": "Director", "phoneNumbers": [["value": "+1 555 0100"]],
+            "givenName": "Changed", "jobTitle": "Director", "phoneNumbers": [["identifier": "phone-c-1", "value": "+1 555 0100"]],
             "postalAddresses": [["value": ["city": "Invented City"]]], "imagePath": "/tmp/x.png", "contactType": "organization",
         ])
         #expect(text.contains("givenName: \(ToolCatalog.updatePersonName) with first_name"))
