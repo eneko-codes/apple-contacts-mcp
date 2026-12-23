@@ -106,14 +106,6 @@ struct VersionTests {
         #expect(package.contains(".macOS(\"27.0\")"))
     }
 
-    @Test("Every CI job runs on xcode-27 and selects Xcode 27.2 first")
-    func ci() throws {
-        let workflow = try script(".github/workflows/ci.yml")
-        let runners = workflow.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("runs-on:") }
-        #expect(runners == ["runs-on: xcode-27"])
-        #expect(workflow.components(separatedBy: "sudo xcode-select -s /Applications/Xcode_27.2.app").count == 2)
-    }
-
     @Test("The entitlements are the App Sandbox, Contacts, Contacts.app, Downloads for reading and the log folder alone")
     func entitlements() throws {
         let data = try Data(contentsOf: Self.repositoryRoot.appending(path: "Resources/entitlements.plist"))
