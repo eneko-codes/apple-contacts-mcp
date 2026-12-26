@@ -39,6 +39,7 @@ public enum ToolError: Error, Equatable {
     case replacementNeedsName(what: String)
     case removalHasATool(what: String, tool: String)
     case outsideDownloads(path: String)
+    case aliasNotFollowed(FinderAlias.Problem)
     case contactsEventFailed(number: Int, text: String, timedOut: Bool, mayHaveChanged: Bool)
     case readFailed(property: String, number: Int, detail: String?)
     case unexpectedReply(property: String, found: String)
@@ -162,6 +163,9 @@ public enum ToolError: Error, Equatable {
 
                 Only \(tool) deletes it, so that the client can switch deletion off by itself. This tool adds and changes.
                 """
+
+        case .aliasNotFollowed(let problem):
+            return problem.localizedDescription
 
         case .outsideDownloads(let path):
             return """

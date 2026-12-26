@@ -44,42 +44,47 @@ public struct ContactTools: ToolHandler {
     public func handle(_ parameters: ToolCall) async -> ToolOutput {
         let started = ContinuousClock.now
         let subject = Subject()
+        let trail = FinderAlias.Trail()
         let outcome = await Self.$subject.withValue(subject) {
-            await Deadline.run(within: timeout) {
-                do {
-                    return Result<ToolReply, any Error>.success(try await run(parameters))
-                } catch {
-                    return .failure(error)
+            await FinderAlias.$trail.withValue(trail) {
+                await ToolStandard.$noticesAddedLater.withValue({ trail.notices }) {
+                    await Deadline.run(within: timeout) {
+                        do {
+                            return Result<ToolReply, any Error>.success(try await run(parameters))
+                        } catch {
+                            return .failure(error)
+                        }
+                    }
                 }
             }
         }
         switch outcome {
         case .success(let reply)?:
             return ToolOutput(
-                content: [.text(reply.text)] + reply.images, objects: reply.objects,
+                content: [.text(ToolStandard.withNotices(trail.notices, reply.text))] + reply.images, objects: reply.objects,
                 count: reply.count)
         case .failure(let error)?:
             return failure(
                 error, tool: parameters.name, arguments: parameters.arguments ?? [:], since: started,
-                objects: subject.objects)
+                objects: subject.objects, notices: trail.notices)
         case nil:
             let writes = ToolCatalog.all().first { $0.name == parameters.name }?.annotations.readOnlyHint != true
             return failure(
                 ToolError.timedOut(seconds: Int(timeout.components.seconds), wrote: writes), tool: parameters.name,
-                arguments: parameters.arguments ?? [:], since: started, objects: subject.objects)
+                arguments: parameters.arguments ?? [:], since: started, objects: subject.objects, notices: trail.notices)
         }
     }
 
     private func failure(
         _ error: any Error, tool: String, arguments: [String: Value], since started: ContinuousClock.Instant,
-        objects: [TouchedObject]
+        objects: [TouchedObject], notices: [String]
     ) -> ToolOutput {
         Diagnostics.toolFailed(tool, error: error, since: started)
         var known = (error as? ToolError) ?? SystemContactStore.failure(error)
         if case .contactHasNote(let detail, _) = known {
             known = .contactHasNote(detail: detail, use: Self.noteAlternative(for: tool, arguments: arguments))
         }
-        return ToolOutput(failure: Diagnostics.kind(of: known), text: known.message, objects: objects)
+        return ToolOutput(failure: Diagnostics.kind(of: known), text: ToolStandard.withNotices(notices, known.message), objects: objects)
     }
 
     static func noteAlternative(for tool: String, arguments: [String: Value]) -> String {

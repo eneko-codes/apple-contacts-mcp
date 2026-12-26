@@ -43,7 +43,7 @@ Not affiliated with or endorsed by Apple Inc.
 
 - **Your contacts and groups**, through Contacts.framework. The first call that needs them makes macOS ask for access to Contacts; the grant appears under System Settings → Privacy & Security → Contacts. `contacts_status` reports without asking.
 - **Contacts.app**, through Apple events, for the person tools. The first of them makes macOS ask "apple-contacts-mcp wants to control Contacts"; the grant appears under System Settings → Privacy & Security → Automation. Contacts.app must be running: this server never launches it.
-- **`~/Downloads`, read only**, for the image a contact is given with `imagePath` or `image_path`. macOS asks the first time; the grant appears under System Settings → Privacy & Security → Files & Folders. An image anywhere else is refused before anything is read. A vCard is text in and out, so no file is read or written for it, and the image goes to Contacts.app as data, so Contacts.app is handed no path.
+- **`~/Downloads`, read only**, for the image a contact is given with `imagePath` or `image_path`. macOS asks the first time; the grant appears under System Settings → Privacy & Security → Files & Folders. An image anywhere else is refused before anything is read. A Finder alias given as the image is followed to its original, which has to be in `~/Downloads` too, and the result says so. A vCard is text in and out, so no file is read or written for it, and the image goes to Contacts.app as data, so Contacts.app is handed no path.
 - It cannot use the network, and it runs inside the App Sandbox with the entitlements in `Resources/entitlements.plist`.
 
 ## Log

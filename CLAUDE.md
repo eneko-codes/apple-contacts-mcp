@@ -40,7 +40,7 @@ Contacts takes one predicate at a time, so `exactlyOne` refuses two.
 
 `VCardReport.cards` splits the text and each card is parsed alone, because `CNContactVCardSerialization` stops at an unreadable card and silently loses the valid ones after it. A parsed NOTE is cleared before the save; the result names those contacts.
 
-`ContactPhoto.contents` reads an image only from `~/Downloads`, which is also all that `files.downloads.read-only` opens; the image goes to Contacts.app as TIFF data, so Contacts.app is handed no path.
+`ContactPhoto.contents` follows Finder aliases (`FinderAlias.swift`) and reads an image only from `~/Downloads`, where an alias's original must be too, which is also all that `files.downloads.read-only` opens; the image goes to Contacts.app as TIFF data, so Contacts.app is handed no path.
 
 ## Changes
 
