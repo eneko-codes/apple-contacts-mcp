@@ -72,12 +72,25 @@ enum ContactPhoto {
 
     static var downloads: URL { UserHome.url.appendingPathComponent("Downloads", isDirectory: true) }
 
+    private static func followed(_ path: String, in downloads: URL) throws -> String {
+        let root = downloads.resolvingSymlinksInPath().path
+        do {
+            return try FinderAlias.following(path) { original in
+                let file = URL(fileURLWithPath: original).resolvingSymlinksInPath().path
+                return FinderAlias.processCanRead(original) && (file == root || file.hasPrefix(root + "/"))
+            }
+        } catch let problem as FinderAlias.Problem {
+            throw ToolError.aliasNotFollowed(problem)
+        }
+    }
+
     static func contents(ofImageAt path: String, argument: String, downloads: URL = ContactPhoto.downloads) throws -> Data {
         let expanded = UserHome.expandingTilde(in: path)
         guard expanded.hasPrefix("/") else {
             throw ToolError.badArgument(name: argument, reason: "an absolute path, or one starting with ~/, was expected")
         }
-        let resolved = URL(fileURLWithPath: expanded).standardizedFileURL.resolvingSymlinksInPath().path
+        let resolved = URL(fileURLWithPath: try followed(expanded, in: downloads))
+            .standardizedFileURL.resolvingSymlinksInPath().path
         guard resolved.hasPrefix(downloads.resolvingSymlinksInPath().path + "/") else {
             throw ToolError.outsideDownloads(path: path)
         }
