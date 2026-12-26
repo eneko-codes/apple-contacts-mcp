@@ -3,7 +3,7 @@ import Foundation
 public enum ContactsMCPServer {
 
     public static let name = "apple-contacts-mcp"
-    public static let version = "2.0.1"
+    public static let version = "2.1.0"
 
     public static func run(
         store: any ContactStore = SystemContactStore(), person: (any PersonStore)? = nil
