@@ -10,6 +10,7 @@ Not affiliated with or endorsed by Apple Inc.
 
 | Tool | What it does |
 |---|---|
+| `contacts_choose_folder` | Opens the macOS folder panel, where the person picks the folders this server may use. |
 | `contacts_status` | Report whether Contacts access and Automation of Contacts.app are granted and whether Contacts.app is running. |
 | `contacts_list_containers` | List the accounts that hold contacts and groups, optionally narrowed by identifier, contact or group. |
 | `contacts_list_groups` | List contact groups, which Contacts.app calls Lists, optionally narrowed by identifier, account or parent group. |
@@ -43,7 +44,7 @@ Not affiliated with or endorsed by Apple Inc.
 
 - **Your contacts and groups**, through Contacts.framework. The first call that needs them makes macOS ask for access to Contacts; the grant appears under System Settings → Privacy & Security → Contacts. `contacts_status` reports without asking.
 - **Contacts.app**, through Apple events, for the person tools. The first of them makes macOS ask "apple-contacts-mcp wants to control Contacts"; the grant appears under System Settings → Privacy & Security → Automation. Contacts.app must be running: this server never launches it.
-- **`~/Downloads`, read only**, for the image a contact is given with `imagePath` or `image_path`. macOS asks the first time; the grant appears under System Settings → Privacy & Security → Files & Folders. An image anywhere else is refused before anything is read. A vCard is text in and out, so no file is read or written for it, and the image goes to Contacts.app as data, so Contacts.app is handed no path.
+- **The folders you choose, read only**, for the image a contact is given with `imagePath` or `image_path`. No folder is written into the code or the entitlements: `contacts_choose_folder` opens the macOS folder panel, and a chosen folder is open with everything inside it. An image anywhere else is refused before anything is read, and the error says to call `contacts_choose_folder`. The choice is kept in the server's own sandbox container as a security-scoped bookmark and holds after a restart. To withdraw every choice, delete `chosen-folders.plist` from `~/Library/Containers/codes.eneko.apple-contacts-mcp/Data/Library/Application Support` and restart Claude. A vCard is text in and out, so no file is read or written for it, and the image goes to Contacts.app as data, so Contacts.app is handed no path.
 - It cannot use the network, and it runs inside the App Sandbox with the entitlements in `Resources/entitlements.plist`.
 
 ## Log

@@ -313,7 +313,7 @@ struct ValidationBeforeAccessTests {
     @Test("Every framework tool is in the table, so a new one cannot skip the check")
     func tableIsComplete() {
         let person: Set = [
-            ToolCatalog.statusName, ToolCatalog.getPersonName, ToolCatalog.updatePersonName,
+            "contacts_choose_folder", ToolCatalog.statusName, ToolCatalog.getPersonName, ToolCatalog.updatePersonName,
             ToolCatalog.createPersonElementName, ToolCatalog.updatePersonElementName, ToolCatalog.deletePersonElementName,
             ToolCatalog.deletePersonNoteName, ToolCatalog.deletePersonImageName, ToolCatalog.addPersonToGroupName, ToolCatalog.removePersonFromGroupName,
         ]
