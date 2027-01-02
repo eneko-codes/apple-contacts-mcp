@@ -7,14 +7,12 @@
 	<key>CFBundleIdentifier</key>
 	<string>codes.eneko.apple-contacts-mcp</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.0.1</string>
+	<string>3.0.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Lets Claude search, read, create, edit and delete your contacts and groups through this local MCP server.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Lets Claude read and change a contact's note, names, phone numbers, email addresses, addresses and groups through the Contacts app, which is the only way macOS exposes a note.</string>
-	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Lets Claude read an image from your Downloads folder to put on a contact through this local MCP server.</string>
 </dict>
 </plist>
