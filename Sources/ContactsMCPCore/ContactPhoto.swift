@@ -70,30 +70,24 @@ enum ContactPhoto {
         return output as Data
     }
 
-    static var downloads: URL { UserHome.url.appendingPathComponent("Downloads", isDirectory: true) }
-
-    private static func followed(_ path: String, in downloads: URL) throws -> String {
-        let root = downloads.resolvingSymlinksInPath().path
+    private static func followed(_ path: String, in folders: ChosenFolders) throws -> String {
         do {
             return try FinderAlias.following(path) { original in
-                let file = URL(fileURLWithPath: original).resolvingSymlinksInPath().path
-                return FinderAlias.processCanRead(original) && (file == root || file.hasPrefix(root + "/"))
+                FinderAlias.processCanRead(original) && folders.contains(URL(fileURLWithPath: original).resolvingSymlinksInPath().path)
             }
         } catch let problem as FinderAlias.Problem {
             throw ToolError.aliasNotFollowed(problem)
         }
     }
 
-    static func contents(ofImageAt path: String, argument: String, downloads: URL = ContactPhoto.downloads) throws -> Data {
+    static func contents(ofImageAt path: String, argument: String, folders: ChosenFolders = .shared) throws -> Data {
         let expanded = UserHome.expandingTilde(in: path)
         guard expanded.hasPrefix("/") else {
             throw ToolError.badArgument(name: argument, reason: "an absolute path, or one starting with ~/, was expected")
         }
-        let resolved = URL(fileURLWithPath: try followed(expanded, in: downloads))
+        let resolved = URL(fileURLWithPath: try followed(expanded, in: folders))
             .standardizedFileURL.resolvingSymlinksInPath().path
-        guard resolved.hasPrefix(downloads.resolvingSymlinksInPath().path + "/") else {
-            throw ToolError.outsideDownloads(path: path)
-        }
+        guard folders.contains(resolved) else { throw ToolError.refused(path: resolved, folders: folders) }
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: resolved),
             attributes[.type] as? FileAttributeType == .typeRegular, let size = attributes[.size] as? Int
         else {
@@ -107,10 +101,7 @@ enum ContactPhoto {
             let data = try? handle.read(upToCount: Configuration.imageFileBytesLimit + 1),
             data.count <= Configuration.imageFileBytesLimit
         else {
-            throw ToolError.badArgument(
-                name: argument,
-                reason:
-                    "the file could not be read. If macOS refused, allow apple-contacts-mcp under System Settings → Privacy & Security → Files & Folders → Downloads Folder")
+            throw ToolError.refused(path: resolved, folders: folders)
         }
         try? handle.close()
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),

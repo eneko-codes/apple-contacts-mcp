@@ -26,18 +26,24 @@ public struct ContactTools: ToolHandler {
 
     let store: any ContactStore
     let person: any PersonStore
+    let folders: ChosenFolders
     let imageReader: @Sendable (String, String) throws -> Data
     private let timeout: Duration
 
     public init(
         store: any ContactStore,
         person: (any PersonStore)? = nil,
+        folders: ChosenFolders = .shared,
         imageReader: (@Sendable (String, String) throws -> Data)? = nil,
         timeout: Duration = Configuration.callTimeout
     ) {
         self.store = store
         self.person = person ?? EventPersonStore()
-        self.imageReader = imageReader ?? { path, argument in try ContactPhoto.contents(ofImageAt: path, argument: argument) }
+        self.folders = folders
+        self.imageReader =
+            imageReader ?? { path, argument in
+                try ContactPhoto.contents(ofImageAt: path, argument: argument, folders: folders)
+            }
         self.timeout = timeout
     }
 
@@ -246,7 +252,7 @@ public struct ContactTools: ToolHandler {
             "contactsAppAutomation": .string(automation),
             "contactsAppHasUnsavedChanges": unsaved.map(Value.bool) ?? .null,
             "binary": .string(Self.binaryPath),
-            "imagesFolder": .string("~/Downloads"),
+            "folders": .string("\(folders.summary) contacts_choose_folder lets the person choose one."),
             "limits": limits,
         ]
         var remedy: [String] = []

@@ -34,6 +34,7 @@ public enum ToolCatalog {
 
     public static func all() -> [Tool] {
         [
+            ChosenFolders.tool(prefix: "contacts"),
             status, listContainers, listGroups, search, get, getMe, getImage, exportVCard, importVCard, changeHistory,
             create, update, delete, createGroup, renameGroup, deleteGroup, addMember, addSubgroup,
             removeSubgroup, getPerson, updatePerson, deletePersonNote, deletePersonImage, createPersonElement, updatePersonElement,
@@ -222,7 +223,7 @@ public enum ToolCatalog {
             "nonGregorianBirthday": object(
                 properties: nonGregorianDate.objectValue?["properties"]?.objectValue ?? [:],
                 description: "The contact's birthday in a non-Gregorian calendar.\(clearing ? " {} removes it." : "")"),
-            "imagePath": string("Path of an image file in ~/Downloads to set as the contact's picture."),
+            "imagePath": string("Path of an image file in a chosen folder to set as the contact's picture."),
             "transactionAuthor": transactionAuthor,
         ]
     }

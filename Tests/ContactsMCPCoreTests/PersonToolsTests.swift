@@ -332,7 +332,7 @@ struct PersonToolsTests {
     @Test("update_person reads the image file once and passes its bytes")
     func image() async {
         let person = Self.person()
-        let result = await call(ToolCatalog.updatePersonName, ["id": "p-1", "image_path": "~/Downloads/invented.png", "expected_name": "Ada Fictitious", "confirm": true],
+        let result = await call(ToolCatalog.updatePersonName, ["id": "p-1", "image_path": "/Users/user/Work/invented.png", "expected_name": "Ada Fictitious", "confirm": true],
             person: person)
         #expect(!result.isError, "\(result.text)")
         #expect(person.log == ["set image_path"])

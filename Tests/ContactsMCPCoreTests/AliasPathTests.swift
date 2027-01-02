@@ -12,7 +12,7 @@ struct AliasPathTests {
 
     init() throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("home-\(UUID().uuidString)")
-        for folder in ["Downloads", "Elsewhere"] {
+        for folder in ["Chosen", "Elsewhere"] {
             try FileManager.default.createDirectory(
                 at: root.appendingPathComponent(folder), withIntermediateDirectories: true)
         }
@@ -25,10 +25,10 @@ struct AliasPathTests {
     }
 
     private func creating(withImage name: String) async -> ToolOutput {
-        let downloads = root.appendingPathComponent("Downloads")
+        let folders = ChosenFolders(paths: [root.appendingPathComponent("Chosen").resolvingSymlinksInPath().path], canWrite: false)
         let tools = ContactTools(
             store: FakeContactStore(),
-            imageReader: { try ContactPhoto.contents(ofImageAt: $0, argument: $1, downloads: downloads) })
+            imageReader: { try ContactPhoto.contents(ofImageAt: $0, argument: $1, folders: folders) })
         return await tools.handle(
             ToolCall(
                 name: ToolCatalog.createName,
@@ -38,16 +38,16 @@ struct AliasPathTests {
     @Test("The alias is followed to its original, and the result says so")
     func followsToTheOriginal() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        try alias("Downloads/Portrait alias", of: "Downloads/Portrait.png")
-        let output = await creating(withImage: "Downloads/Portrait alias")
+        try alias("Chosen/Portrait alias", of: "Chosen/Portrait.png")
+        let output = await creating(withImage: "Chosen/Portrait alias")
         #expect(!output.isError && output.text.contains("is a Finder alias of"), "\(output.text)")
     }
 
-    @Test("An original outside Downloads is refused without its path")
+    @Test("An original outside the chosen folders is refused without its path")
     func refusesAnOriginalOutside() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        try alias("Downloads/Portrait alias", of: "Elsewhere/Hidden.png")
-        let output = await creating(withImage: "Downloads/Portrait alias")
+        try alias("Chosen/Portrait alias", of: "Elsewhere/Hidden.png")
+        let output = await creating(withImage: "Chosen/Portrait alias")
         #expect(output.isError && output.text.contains("this server cannot read"), "\(output.text)")
         #expect(!output.text.contains("Elsewhere") && !output.text.contains("Hidden"))
     }

@@ -24,11 +24,11 @@ struct ContactToolsTests {
         }
     }
 
-    @Test("There are 28 tools with unique names")
+    @Test("There are 29 tools with unique names")
     func catalogue() {
         let names = ToolCatalog.all().map(\.name)
-        #expect(names.count == 28)
-        #expect(Set(names).count == 28)
+        #expect(names.count == 29)
+        #expect(Set(names).count == 29)
         #expect(names.allSatisfy { $0.hasPrefix("contacts_") })
     }
 
@@ -178,7 +178,7 @@ struct ContactToolsTests {
             #expect(refused.isError, "\(extra)")
             #expect(refused.text.contains("Setting phoneNumbers replaces") && refused.text.contains("expected_name and confirm=true"))
         }
-        let image = await call(ToolCatalog.updateName, ["identifier": "c-1", "imagePath": "~/Downloads/x.png"], store: store)
+        let image = await call(ToolCatalog.updateName, ["identifier": "c-1", "imagePath": "/Users/user/Work/x.png"], store: store)
         #expect(image.isError && image.text.contains("Setting imagePath replaces"))
         let wrong = await call(
             ToolCatalog.updateName,
@@ -339,7 +339,8 @@ struct ContactToolsTests {
         #expect(result.json["authorizationStatus"] as? String == "authorized")
         #expect(result.json["contactsAppAutomation"] as? String == "PERMITTED")
         #expect(result.json["contactsApp"] as? String == "running")
-        #expect(result.json["imagesFolder"] as? String == "~/Downloads")
+        #expect((result.json["folders"] as? String)?.contains("No folder is chosen yet") == true)
+        #expect((result.json["folders"] as? String)?.contains("contacts_choose_folder") == true)
         #expect(result.objects.isEmpty)
         #expect(result.json["sortOrder"] as? String == "givenName")
     }
@@ -372,15 +373,15 @@ struct ContactToolsTests {
         #expect(groups.objects.map(\.identifier) == ["group-a", "group-b"])
     }
 
-    @Test("The image path is refused outside ~/Downloads before the store is reached")
+    @Test("The image path is refused outside the chosen folders before the store is reached")
     func imagePathScope() async {
         let store = Self.store()
         let tools = ContactTools(store: store, person: FakePersonStore())
         let result = await tools.handle(.init(name: ToolCatalog.createName, arguments: ["givenName": "X", "imagePath": "/etc/hosts"]))
         #expect(result.isError)
-        #expect(result.text.contains("~/Downloads"))
+        #expect(result.text.contains("contacts_choose_folder"))
         #expect(store.writes.isEmpty)
-        #expect(result.failure == "ToolError.outsideDownloads")
+        #expect(result.failure == "ToolError.folderRefused")
     }
 }
 

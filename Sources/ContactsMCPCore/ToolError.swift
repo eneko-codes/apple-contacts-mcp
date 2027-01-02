@@ -38,7 +38,7 @@ public enum ToolError: Error, Equatable {
     case nameMismatch(kind: String, expected: String, present: String)
     case replacementNeedsName(what: String)
     case removalHasATool(what: String, tool: String)
-    case outsideDownloads(path: String)
+    case folderRefused(reason: String)
     case aliasNotFollowed(FinderAlias.Problem)
     case contactsEventFailed(number: Int, text: String, timedOut: Bool, mayHaveChanged: Bool)
     case readFailed(property: String, number: Int, detail: String?)
@@ -50,6 +50,10 @@ public enum ToolError: Error, Equatable {
     case timedOut(seconds: Int, wrote: Bool)
 
     static let detailWidth = 300
+
+    static func refused(path: String, folders: ChosenFolders) -> ToolError {
+        .folderRefused(reason: folders.refusal(path: path, prefix: "contacts"))
+    }
 
     public var message: String {
         switch self {
@@ -165,14 +169,10 @@ public enum ToolError: Error, Equatable {
                 """
 
         case .aliasNotFollowed(let problem):
-            return problem.localizedDescription
+            return FinderAlias.explanation(of: problem, chooser: "contacts" + ChosenFolders.toolSuffix)
 
-        case .outsideDownloads(let path):
-            return """
-                '\(ToolStandard.echo(path))' is not in ~/Downloads, the only folder this server reads images from.
-
-                Copy the image into ~/Downloads and pass that path. Nothing was changed.
-                """
+        case .folderRefused(let reason):
+            return "\(reason) Nothing was changed."
 
         case .contactsEventFailed(let number, let text, let timedOut, let mayHaveChanged):
             let what =

@@ -58,7 +58,7 @@ struct VersionTests {
     func usageDescriptions() throws {
         let plist = try infoPlist()
         let pack = try script("scripts/pack.sh")
-        for key in ["NSContactsUsageDescription", "NSAppleEventsUsageDescription", "NSDownloadsFolderUsageDescription"] {
+        for key in ["NSContactsUsageDescription", "NSAppleEventsUsageDescription"] {
             #expect((plist[key] as? String)?.isEmpty == false, "\(key)")
         }
         for key in ["NSContactsUsageDescription", "NSAppleEventsUsageDescription"] { #expect(pack.contains(key)) }
@@ -106,14 +106,14 @@ struct VersionTests {
         #expect(package.contains(".macOS(\"27.0\")"))
     }
 
-    @Test("The entitlements are the App Sandbox, Contacts, Contacts.app, Downloads for reading and the log folder alone")
+    @Test("The entitlements are the App Sandbox, Contacts, Contacts.app, the chosen folders for reading and the log folder alone")
     func entitlements() throws {
         let data = try Data(contentsOf: Self.repositoryRoot.appending(path: "Resources/entitlements.plist"))
         let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         #expect(Set(plist.keys) == [
             "com.apple.security.app-sandbox", "com.apple.security.automation.apple-events",
             "com.apple.security.personal-information.addressbook", "com.apple.security.temporary-exception.apple-events",
-            "com.apple.security.files.downloads.read-only",
+            "com.apple.security.files.user-selected.read-only", "com.apple.security.files.bookmarks.app-scope",
             "com.apple.security.temporary-exception.files.home-relative-path.read-write",
         ])
         #expect(plist["com.apple.security.temporary-exception.apple-events"] as? [String] == ["com.apple.AddressBook"])

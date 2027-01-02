@@ -24,7 +24,7 @@ ARCHS="$(lipo -archs "$BINARY")"
 
 check_usage_descriptions() {
   local binary="$1" stage="$2" key
-  for key in NSContactsUsageDescription NSAppleEventsUsageDescription NSDownloadsFolderUsageDescription; do
+  for key in NSContactsUsageDescription NSAppleEventsUsageDescription; do
     otool -P "$binary" | grep -q "$key" \
       || { echo "!! $key missing from the embedded Info.plist ($stage)" >&2; exit 1; }
   done

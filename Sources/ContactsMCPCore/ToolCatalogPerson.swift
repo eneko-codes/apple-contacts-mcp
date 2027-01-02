@@ -77,7 +77,7 @@ extension ToolCatalog {
                         "month": ["type": "integer", "description": "The month."],
                         "day": ["type": "integer", "description": "The day of the month."],
                     ], description: "The birth date. {} removes it."),
-                "image_path": string("Path of an image file in ~/Downloads to set as the person's picture."),
+                "image_path": string("Path of an image file in a chosen folder to set as the person's picture."),
                 "expected_name": string(personNameHelp),
                 "confirm": boolean("True to go ahead with replacing the note or picture.", default: false),
             ].merging(
