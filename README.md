@@ -2,7 +2,7 @@
 
 A local MCP server, written in Swift, that gives Claude the macOS **Contacts** app by two routes with two vocabularies. It ships as a Claude extension.
 
-Contacts.framework (`CNContact`, `CNGroup`, `CNContainer`, camelCase names) searches, reads, creates, changes and deletes contacts, groups, subgroups and containers, reads My Card, a contact's image and the change history, and exports and imports vCards as text. It cannot read a contact's note and cannot save a contact that has one. For that, and for changing one property or one element of a person at a time, this server builds Apple events in its own process and sends them to Contacts.app, with the names of its scripting dictionary (`sdef /System/Applications/Contacts.app`, written with underscores). The arguments of a tool say which of the two it takes. There is no network, no credential and no cloud API: iCloud is only the sync engine that fills the local address book.
+Contacts.framework (`CNContact`, `CNGroup`, `CNContainer`, camelCase names) searches, reads, creates, changes and deletes contacts and groups, nests groups, lists containers, reads My Card, a contact's image and the change history, and exports and imports vCards as text. It cannot read a contact's note and cannot save a contact that has one. For that, and for changing one property or one element of a person at a time, this server builds Apple events in its own process and sends them to Contacts.app, with the names of its scripting dictionary (`sdef /System/Applications/Contacts.app`, written with underscores). The arguments of a tool say which of the two it takes. There is no network, no credential and no cloud API: iCloud is only the sync engine that fills the local address book.
 
 Not affiliated with or endorsed by Apple Inc.
 
@@ -53,7 +53,7 @@ Every call is logged, reads included, to `~/Library/Logs/codes.eneko.mcp/apple-c
 
 ## Install and build
 
-Requirements: macOS 27.0 or later, Swift 6.0 or later (Xcode 27 ships it) and a code signing identity.
+Requirements: macOS 27.3 or later, Swift 6.0 or later (Xcode 27.3 ships it) and a code signing identity.
 
 Run `./scripts/pack.sh` from the repository folder. It checks that AppleScript and Scripting Bridge are not used, builds the release binary for Apple silicon, takes the icon from the Contacts.app installed on this Mac (the icon is never committed), signs the binary with the entitlements, checks the sandbox and the tools, and writes `dist/apple-contacts-mcp.mcpb`. Set `MCPB_SIGN_IDENTITY` to the name or hash of your Developer ID Application certificate; unset, it signs ad hoc and macOS asks for permission again after every rebuild. Then open `dist/apple-contacts-mcp.mcpb` with Claude Desktop.
 
