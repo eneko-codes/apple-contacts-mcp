@@ -148,10 +148,14 @@ public enum ToolError: Error, Equatable {
                 """
 
         case .nameMismatch(let kind, let expected, let present):
+            let whole =
+                present.count > ToolStandard.echoWidth
+                ? "the name is cut here at \(ToolStandard.echoWidth) characters, so pass the whole one from a result that shows the object"
+                : "pass the name shown here"
             return """
                 The \(kind) is named '\(ToolStandard.echo(present))', not '\(ToolStandard.echo(expected))'. Nothing was changed.
 
-                expected_name is compared ignoring letter case and surrounding spaces. If the identifier is the one meant, pass the name shown here; if not, look for the right object again.
+                expected_name is compared ignoring letter case and surrounding spaces. If the identifier is the one meant, \(whole); if not, look for the right object again.
                 """
 
         case .replacementNeedsName(let what):
@@ -197,7 +201,7 @@ public enum ToolError: Error, Equatable {
             return """
                 Contacts.app answered '\(ToolStandard.echo(property))' with \(ToolStandard.echo(found)) where another type was expected, so the answer was refused instead of being guessed at.
 
-                Nothing was changed by this call.
+                If this followed a change, the change may have been made: read the person again before repeating it.
                 """
 
         case .emptyIdentifier(let what):

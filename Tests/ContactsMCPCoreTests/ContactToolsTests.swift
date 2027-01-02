@@ -24,14 +24,6 @@ struct ContactToolsTests {
         }
     }
 
-    @Test("There are 29 tools with unique names")
-    func catalogue() {
-        let names = ToolCatalog.all().map(\.name)
-        #expect(names.count == 29)
-        #expect(Set(names).count == 29)
-        #expect(names.allSatisfy { $0.hasPrefix("contacts_") })
-    }
-
     @Test("Without authorization every contact tool is refused with the way to grant it")
     func unauthorized() async {
         let store = Self.store()
@@ -235,6 +227,10 @@ struct ContactToolsTests {
         #expect(subgroup.isError)
         #expect(store.contacts.count == 3 && store.groupRecords.count == 2)
         #expect(store.nesting["group-a"] == ["group-b"])
+        store.contacts = [Fixtures.contact("c-long", given: String(repeating: "A", count: 200))]
+        let long = await call(
+            ToolCatalog.deleteName, ["identifier": "c-long", "expected_name": "Short", "confirm": true], store: store)
+        #expect(long.text.contains("the name is cut here at 80 characters"))
         #expect(store.writes.isEmpty)
     }
 

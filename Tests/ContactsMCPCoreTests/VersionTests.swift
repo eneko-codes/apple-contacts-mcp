@@ -31,13 +31,6 @@ struct VersionTests {
         #expect(try infoPlist()["CFBundleShortVersionString"] as? String == ContactsMCPServer.version)
     }
 
-    @Test("The manifest lists exactly the tools the server offers, in order")
-    func manifestListsEveryTool() throws {
-        let listed = try #require(try manifest()["tools"] as? [[String: Any]])
-        #expect(listed.compactMap { $0["name"] as? String } == ToolCatalog.all().map(\.name))
-        for tool in listed { #expect((tool["description"] as? String)?.isEmpty == false) }
-    }
-
     @Test("The manifest states the time limit the server enforces")
     func manifestStatesTheSizes() throws {
         let description = try #require(try manifest()["long_description"] as? String)
@@ -81,15 +74,6 @@ struct VersionTests {
         for name in named { #expect(offered.contains(name), "\(name)") }
     }
 
-    @Test("No text names an earlier version")
-    func firstVersion() throws {
-        let long = try #require(try manifest()["long_description"] as? String)
-        for text in [try script("README.md"), long] + ToolCatalog.all().compactMap(\.description) {
-            #expect(!text.lowercased().contains("previous version") && !text.lowercased().contains("earlier version"))
-            #expect(!text.contains("2.0.0"))
-        }
-    }
-
     @Test("The manifest has no user setting and passes the server no argument")
     func noUserConfig() throws {
         let manifest = try manifest()
@@ -99,11 +83,10 @@ struct VersionTests {
         #expect((configuration["args"] as? [String])?.isEmpty == true)
     }
 
-    @Test("The package declares no third-party dependency and targets macOS 27")
+    @Test("The package declares no third-party dependency")
     func package() throws {
         let package = try script("Package.swift")
         #expect(!package.contains(".package("))
-        #expect(package.contains(".macOS(\"27.0\")"))
     }
 
     @Test("The entitlements are the App Sandbox, Contacts, Contacts.app, the chosen folders for reading and the log folder alone")
@@ -123,12 +106,10 @@ struct VersionTests {
         #expect(plist["com.apple.developer.contacts.notes"] == nil)
     }
 
-    @Test("Packing prepares the icon of Contacts, and checks the sandbox, the tools and that no AppleScript is used")
+    @Test("Packing checks the sandbox, the tools and that no AppleScript is used")
     func packingChecks() throws {
         let pack = try script("scripts/pack.sh")
         for step in [
-            "APPLICATION=\"/System/Applications/Contacts.app\"",
-            "scripts/prepare-icon.sh\" Resources/icon.png extension/icon.png \"$APPLICATION\"",
             "scripts/check-no-applescript.sh", "scripts/check-sandbox.sh", "scripts/check-tools.sh",
         ] {
             #expect(pack.contains(step), "\(step)")

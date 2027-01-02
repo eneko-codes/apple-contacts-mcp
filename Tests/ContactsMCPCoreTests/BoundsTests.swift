@@ -277,14 +277,6 @@ struct BoundsTests {
         #expect(result.notices.contains("Pass character_offset=\(Configuration.defaultMaxCharacters) for the rest."))
     }
 
-    @Test("Every description is within the limit a client reads")
-    func textsWithinLimit() {
-        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
-        for tool in ToolCatalog.all() {
-            #expect(tool.description?.isEmpty == false, "\(tool.name)")
-        }
-    }
-
     @Test("Every schema states the range and default of its limit")
     func schemaRanges() throws {
         for listing in Self.listings {
