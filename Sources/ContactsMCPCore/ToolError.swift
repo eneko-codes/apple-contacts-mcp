@@ -39,6 +39,7 @@ public enum ToolError: Error, Equatable {
     case replacementNeedsName(what: String)
     case removalHasATool(what: String, tool: String)
     case folderRefused(reason: String)
+    case aliasNotFollowed(FinderAlias.Problem)
     case contactsEventFailed(number: Int, text: String, timedOut: Bool, mayHaveChanged: Bool)
     case readFailed(property: String, number: Int, detail: String?)
     case unexpectedReply(property: String, found: String)
@@ -166,6 +167,9 @@ public enum ToolError: Error, Equatable {
 
                 Only \(tool) deletes it, so that the client can switch deletion off by itself. This tool adds and changes.
                 """
+
+        case .aliasNotFollowed(let problem):
+            return FinderAlias.explanation(of: problem, chooser: "contacts" + ChosenFolders.toolSuffix)
 
         case .folderRefused(let reason):
             return "\(reason) Nothing was changed."

@@ -70,12 +70,23 @@ enum ContactPhoto {
         return output as Data
     }
 
+    private static func followed(_ path: String, in folders: ChosenFolders) throws -> String {
+        do {
+            return try FinderAlias.following(path) { original in
+                FinderAlias.processCanRead(original) && folders.contains(URL(fileURLWithPath: original).resolvingSymlinksInPath().path)
+            }
+        } catch let problem as FinderAlias.Problem {
+            throw ToolError.aliasNotFollowed(problem)
+        }
+    }
+
     static func contents(ofImageAt path: String, argument: String, folders: ChosenFolders = .shared) throws -> Data {
         let expanded = UserHome.expandingTilde(in: path)
         guard expanded.hasPrefix("/") else {
             throw ToolError.badArgument(name: argument, reason: "an absolute path, or one starting with ~/, was expected")
         }
-        let resolved = URL(fileURLWithPath: expanded).standardizedFileURL.resolvingSymlinksInPath().path
+        let resolved = URL(fileURLWithPath: try followed(expanded, in: folders))
+            .standardizedFileURL.resolvingSymlinksInPath().path
         guard folders.contains(resolved) else { throw ToolError.refused(path: resolved, folders: folders) }
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: resolved),
             attributes[.type] as? FileAttributeType == .typeRegular, let size = attributes[.size] as? Int
